@@ -160,7 +160,7 @@ def seed_demo(db, users):
                              comment="Заявка обработана." if event_status == "completed" else "", created=ticket.updated))
 
 
-app = FastAPI(title="HR Portal", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="rabotnichek", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.exception_handler(RequestValidationError)

@@ -37,7 +37,7 @@ async function api(path, method = 'GET', body) {
 }
 
 function Brand() {
-  return <div className="brand"><div className="brand-icon"><BriefcaseBusiness size={19} /></div><div>HR Portal<small>Рабочее пространство</small></div></div>;
+  return <div className="brand"><div className="brand-icon"><BriefcaseBusiness size={19} /></div><div>rabotnichek<small>Рабочее пространство</small></div></div>;
 }
 
 function Badge({ status }) {
@@ -72,7 +72,7 @@ function Login({ onLogin }) {
     </section>
     <section className="login-panel">
       <div className="login-form">
-        <h2>Вход в HR Portal</h2><p className="muted">Укажите рабочую почту и пароль.</p>
+        <h2>Вход в rabotnichek</h2><p className="muted">Укажите рабочую почту и пароль.</p>
         <form onSubmit={event => { event.preventDefault(); submit({ email, password }); }}>
           <label>Рабочая почта<input type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@company.ru" /></label>
           <label>Пароль<input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} placeholder="Введите пароль" /></label>
@@ -317,7 +317,7 @@ function App() {
     api('/me').then(setUser).catch(err => { if (err.status === 401) exit(); else setError(err.message); });
   }, [exit]);
   useEffect(() => { restore(); }, [restore]);
-  if (user === undefined) return <main className="loading">{error ? <><ErrorBox error={error} /><button className="button secondary" onClick={restore}>Повторить</button></> : 'Загрузка HR Portal…'}</main>;
+  if (user === undefined) return <main className="loading">{error ? <><ErrorBox error={error} /><button className="button secondary" onClick={restore}>Повторить</button></> : 'Загрузка rabotnichek…'}</main>;
   return user ? <Workspace user={user} onExit={exit} /> : <Login onLogin={setUser} />;
 }
 

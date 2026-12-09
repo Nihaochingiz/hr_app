@@ -1,4 +1,4 @@
-# HR Portal
+# rabotnichek
 
 Внутренний портал для кадровых заявок. Сотрудник заполняет форму и отслеживает статус, а бухгалтерия обрабатывает обращения в общей очереди. Интерфейс на русском языке.
 
@@ -9,14 +9,14 @@
 ```bash
 mkdir -p ~/projects
 cd ~/projects
-git clone https://github.com/Nihaochingiz/hr_app.git
-cd hr_app
+git clone https://github.com/Nihaochingiz/rabotnichek.git
+cd rabotnichek
 docker compose up -d --build --wait
 ```
 
-Если проект уже находится в `~/projects/hr_app`, перейдите в эту папку и выполните команду `docker compose up` из примера.
+Если проект уже находится в `~/projects/rabotnichek`, перейдите в эту папку и выполните команду `docker compose up` из примера.
 
-Откройте [HR Portal](http://localhost:8090). По умолчанию порт доступен только на локальной машине. Для другого порта скопируйте `.env.example` в `.env` и поменяйте `APP_PORT`.
+Откройте [rabotnichek](http://localhost:8090). По умолчанию порт доступен только на локальной машине. Для другого порта скопируйте `.env.example` в `.env` и поменяйте `APP_PORT`.
 
 ## Демо-вход
 
@@ -69,4 +69,4 @@ docker compose logs --tail=100
 docker compose down
 ```
 
-После остановки заявки остаются в томе PostgreSQL. Значение `DB_PASSWORD` применяется PostgreSQL при создании нового тома.
+После остановки заявки остаются в томе PostgreSQL. Чтобы подключить существующий том, укажите его имя в `HR_DATA_VOLUME` и установите `HR_DATA_EXTERNAL=true` в `.env`. Значение `DB_PASSWORD` применяется PostgreSQL при создании нового тома.

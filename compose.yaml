@@ -1,4 +1,4 @@
-name: hr_app
+name: rabotnichek
 services:
   db:
     image: postgres:16-alpine
@@ -46,3 +46,5 @@ services:
     restart: unless-stopped
 volumes:
   hr_data:
+    name: ${HR_DATA_VOLUME:-rabotnichek_hr_data}
+    external: ${HR_DATA_EXTERNAL:-false}

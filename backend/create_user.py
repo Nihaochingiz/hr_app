@@ -10,7 +10,7 @@ from main import User, engine, password_hash
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create an HR Portal account.")
+    parser = argparse.ArgumentParser(description="Create a rabotnichek account.")
     parser.add_argument("--email", required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--role", required=True, choices=["employee", "accountant"])
