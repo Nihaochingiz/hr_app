@@ -63,20 +63,7 @@ docker compose exec api python create_user.py --email employee2@company.ru --nam
 
 ## Telegram-бот
 
-Бот использует те же учётные записи, заявки, статусы и историю, что и веб-портал. Сотрудник может подать любой из девяти видов заявок и посмотреть свои обращения. Бухгалтерия может открыть общую очередь, отфильтровать её по статусу, взять заявку в работу, выполнить или отклонить её.
-
-1. Создайте отдельного бота через [@BotFather](https://t.me/BotFather).
-2. Добавьте в `.env` переменные `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME` (имя бота без `@`). Файл `.env` исключён из Git.
-3. Запустите дополнительный контейнер:
-
-   ```bash
-   docker compose --profile telegram up -d --build --wait
-   docker compose --profile telegram logs --tail=50 bot
-   ```
-
-4. Войдите в веб-портал, нажмите **Telegram → Получить ссылку**, откройте ссылку и нажмите **Запустить**. Ссылка одноразовая и действует 10 минут. Привязку можно отключить в веб-портале.
-
-Бот принимает команды в личном чате и получает обновления через [Telegram Bot API](https://core.telegram.org/bots/api#getupdates) без публичного webhook. Используйте один экземпляр бота на токен. Для реальных кадровых данных учитывайте, что содержание сообщений передаётся через Telegram.
+Бот использует те же учётные записи, заявки, статусы и историю, что и веб-портал. Его код и дополнительная конфигурация Docker Compose находятся в отдельном репозитории. [rabotnichek-telegram и инструкция по запуску](https://github.com/Nihaochingiz/rabotnichek-telegram)
 
 ## Остановка и диагностика
 
@@ -85,7 +72,5 @@ docker compose ps
 docker compose logs --tail=100
 docker compose down
 ```
-
-Чтобы также остановить контейнер Telegram, выполните `docker compose --profile telegram down`.
 
 После остановки заявки остаются в томе PostgreSQL. Чтобы подключить существующий том, укажите его имя в `HR_DATA_VOLUME` и установите `HR_DATA_EXTERNAL=true` в `.env`. Значение `DB_PASSWORD` применяется PostgreSQL при создании нового тома.

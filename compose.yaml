@@ -45,18 +45,6 @@ services:
       timeout: 3s
       retries: 12
     restart: unless-stopped
-  bot:
-    profiles: [telegram]
-    build: ./backend
-    command: ["python", "-u", "telegram_bot.py"]
-    environment:
-      DB_PASSWORD: ${DB_PASSWORD:-hr_local_database}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
-    depends_on:
-      api:
-        condition: service_healthy
-    restart: unless-stopped
 volumes:
   hr_data:
     name: ${HR_DATA_VOLUME:-rabotnichek_hr_data}
