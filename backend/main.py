@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, URL, create_engine, select, text
+from sqlalchemy import JSON, BigInteger, DateTime, ForeignKey, String, Text, URL, create_engine, select, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from catalog import CATALOG
@@ -21,6 +21,8 @@ engine = create_engine(URL.create(
 DEMO = os.getenv("DEMO_MODE", "true").lower() == "true"
 SECURE_COOKIE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 COOKIE = "hr_session"
+bot_name = os.getenv("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
+BOT_USERNAME = bot_name if re.fullmatch(r"[A-Za-z0-9_]{5,32}", bot_name) else ""
 SESSION_TIME = timedelta(hours=12)
 ACCOUNTS = {
     "employee": ("employee@hr.local", "Анна Смирнова", "EmployeeDemo123"),
@@ -55,6 +57,19 @@ class LoginSession(Base):
     __tablename__ = "login_sessions"
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    expires: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TelegramLink(Base):
+    __tablename__ = "telegram_links"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+
+
+class TelegramCode(Base):
+    __tablename__ = "telegram_codes"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64), unique=True)
     expires: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
@@ -229,6 +244,32 @@ def logout(request: Request, response: Response, db: DB):
 @app.get("/api/me")
 def me(user: CurrentUser):
     return user_view(user)
+
+
+@app.get("/api/telegram")
+def telegram_status(user: CurrentUser, db: DB):
+    return {"bot": BOT_USERNAME, "linked": db.get(TelegramLink, user.id) is not None}
+
+
+@app.post("/api/telegram/link")
+def telegram_code(user: CurrentUser, db: DB):
+    if not BOT_USERNAME:
+        raise HTTPException(503, "Telegram-бот не настроен.")
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    if db.get(TelegramLink, user.id):
+        raise HTTPException(409, "Сначала отключите текущую привязку.")
+    code = secrets.token_urlsafe(24)
+    db.merge(TelegramCode(user_id=user.id, digest=token_hash(code), expires=now() + timedelta(minutes=10)))
+    db.commit()
+    return {"url": f"https://t.me/{BOT_USERNAME}?start={code}"}
+
+
+@app.delete("/api/telegram/link", status_code=204)
+def unlink_telegram(user: CurrentUser, db: DB):
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    db.query(TelegramLink).filter_by(user_id=user.id).delete()
+    db.query(TelegramCode).filter_by(user_id=user.id).delete()
+    db.commit()
 
 
 @app.get("/api/catalog")

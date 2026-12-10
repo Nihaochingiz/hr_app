@@ -189,6 +189,46 @@ function TicketDetail({ id, catalog, accountant, onClose, onUpdate, call }) {
   </div></Dialog>;
 }
 
+function TelegramSettings({ call, initial, onUpdate, onClose }) {
+  const [settings, setSettings] = useState(initial);
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function refresh() {
+    const current = await call('/telegram');
+    setSettings(current);
+    onUpdate(current);
+    if (current.linked) setUrl('');
+  }
+
+  async function act(method) {
+    setBusy(true);
+    setError('');
+    try {
+      if (method === 'POST') setUrl((await call('/telegram/link', method)).url);
+      else if (method === 'DELETE') {
+        await call('/telegram/link', method);
+        setUrl('');
+      }
+      await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+
+  return <Dialog title="Telegram" onClose={onClose}><div className="dialog-body">
+    <p>{settings.linked ? 'Telegram привязан к вашей учётной записи.' : 'Привяжите Telegram, чтобы работать с заявками в чате.'}</p>
+    {url && <p className="muted">Ссылка действует 10 минут. Откройте её в Telegram и нажмите «Запустить».</p>}
+    <ErrorBox error={error} />
+    <div className="dialog-actions">
+      {settings.linked ? <button className="button secondary danger" disabled={busy} onClick={() => act('DELETE')}>Отключить Telegram</button>
+        : url ? <><button className="button secondary" disabled={busy} onClick={() => act('GET')}>Проверить привязку</button>
+          <a className="button primary telegram-button" href={url} target="_blank" rel="noreferrer">Открыть Telegram <ArrowUpRight size={16} /></a></>
+        : <button className="button primary" disabled={busy || !settings.bot} onClick={() => act('POST')}>Получить ссылку</button>}
+    </div>
+  </div></Dialog>;
+}
+
 function TicketTable({ tickets, catalog, accountant, open }) {
   return <div className="table-scroll"><table><thead><tr><th>Заявка</th>{accountant && <th className="table-meta">Сотрудник</th>}<th className="table-meta">Дата подачи</th><th>Статус</th><th><span className="sr-only">Действие</span></th></tr></thead>
     <tbody>{tickets.map(ticket => {
@@ -214,6 +254,8 @@ function Workspace({ user, onExit }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [telegram, setTelegram] = useState(null);
+  const [showTelegram, setShowTelegram] = useState(false);
   const [notice, setNotice] = useState('');
   const call = React.useCallback(async (...args) => {
     try { return await api(...args); }
@@ -223,7 +265,8 @@ function Workspace({ user, onExit }) {
   const load = React.useCallback(async () => {
     setError('');
     try {
-      const [types, requests] = await Promise.all([call('/catalog'), call('/tickets')]);
+      const [types, requests, integration] = await Promise.all([call('/catalog'), call('/tickets'), call('/telegram')]);
+      setTelegram(integration);
       setCatalog(types);
       setTickets(requests);
     } catch (err) { setError(err.message); }
@@ -269,7 +312,7 @@ function Workspace({ user, onExit }) {
       <div className="sidebar-bottom"><span className="avatar">{initials}</span><div className="profile"><strong>{user.name}</strong><small>{ROLE[user.role]}</small></div><button className="icon-button" aria-label="Выйти" title="Выйти" onClick={logout}><LogOut size={18} /></button></div>
     </aside>
     <div className="content">
-      <header className="topbar"><div><span>Рабочий кабинет</span><ChevronRight size={15} /><strong>{nav.find(item => item[0] === page)?.[2]}</strong></div><span className="role-pill"><Users size={15} />{ROLE[user.role]}</span></header>
+      <header className="topbar"><div><span>Рабочий кабинет</span><ChevronRight size={15} /><strong>{nav.find(item => item[0] === page)?.[2]}</strong></div><div className="topbar-actions">{(telegram?.bot || telegram?.linked) && <button className="button secondary" onClick={() => setShowTelegram(true)}><Send size={15} /> Telegram</button>}<span className="role-pill"><Users size={15} />{ROLE[user.role]}</span></div></header>
       <main className="main">
         {page === 'home' ? <>
           <div className="page-header"><div><p className="today"><CalendarDays size={15} />{todayFormat.format(new Date())}</p><h1>Обзор</h1></div></div>
@@ -300,6 +343,7 @@ function Workspace({ user, onExit }) {
         </section>)}
       </main>
     </div>
+    {showTelegram && <TelegramSettings initial={telegram} call={call} onUpdate={setTelegram} onClose={() => setShowTelegram(false)} />}
     {kind !== null && <NewTicket initialKind={kind} catalog={catalog} call={call} onClose={() => setKind(null)}
       onCreated={ticket => { setTickets(list => [ticket, ...list]); setKind(null); setPage('tickets'); setStatus(''); setQuery(''); setNotice(number(ticket.id) + ' отправлена в бухгалтерию'); }} />}
     {selected !== null && <TicketDetail key={selected} id={selected} catalog={catalog} accountant={accountant} call={call} onClose={() => setSelected(null)}
